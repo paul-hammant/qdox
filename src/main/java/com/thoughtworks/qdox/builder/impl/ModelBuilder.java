@@ -153,8 +153,9 @@ public class ModelBuilder implements Builder {
             targets.add( new DefaultJavaModule( moduleName, null ) );
         }
         
-        DefaultJavaExports exports =
-            new DefaultJavaExports( new DefaultJavaPackage(exportsDef.getSource()), targets );
+        DefaultJavaPackage exportsPackage = new DefaultJavaPackage(exportsDef.getSource());
+        exportsPackage.setClassLibrary(classLibrary);
+        DefaultJavaExports exports = new DefaultJavaExports(exportsPackage, targets);
         exports.setLineNumber( exportsDef.getLineNumber() );
         exports.setModelWriterFactory( modelWriterFactory );
         moduleDescriptor.addExports( exports );
@@ -170,11 +171,12 @@ public class ModelBuilder implements Builder {
             targets.add( new DefaultJavaModule( moduleName, null ) );
         }
         
-        DefaultJavaOpens exports =
-            new DefaultJavaOpens( new DefaultJavaPackage(opensDef.getSource()), targets );
-        exports.setLineNumber( opensDef.getLineNumber() );
-        exports.setModelWriterFactory( modelWriterFactory );
-        moduleDescriptor.addOpens( exports );
+        DefaultJavaPackage opensPackage = new DefaultJavaPackage(opensDef.getSource());
+        opensPackage.setClassLibrary(classLibrary);
+        DefaultJavaOpens opens = new DefaultJavaOpens(opensPackage, targets);
+        opens.setLineNumber( opensDef.getLineNumber() );
+        opens.setModelWriterFactory( modelWriterFactory );
+        moduleDescriptor.addOpens( opens );
     }
 
     /** {@inheritDoc} */

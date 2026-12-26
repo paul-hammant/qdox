@@ -25,12 +25,16 @@ import java.io.FileReader;
 import java.net.MalformedURLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 import com.thoughtworks.qdox.model.JavaClass;
 import com.thoughtworks.qdox.model.JavaModule;
+import com.thoughtworks.qdox.model.JavaPackage;
 import com.thoughtworks.qdox.model.JavaSource;
+import com.thoughtworks.qdox.model.impl.DefaultJavaPackage;
 
 /**
  * 
@@ -99,6 +103,86 @@ public class SourceFolderLibrary
             }
         }
         return result;
+    }
+
+    @Override
+    protected JavaPackage resolveJavaPackage( String packageName )
+    {
+        JavaPackage result = super.resolveJavaPackage( packageName );
+        if ( result == null && packageName != null )
+        {
+            result = resolveJavaPackageFromSourceFolders( packageName );
+        }
+        return result;
+    }
+
+    private JavaPackage resolveJavaPackageFromSourceFolders( String packageName )
+    {
+        DefaultJavaPackage result = null;
+        Set<String> registeredClassNames = new HashSet<String>();
+        for ( File sourceFolder : sourceFolders )
+        {
+            File packageFolder = new File( sourceFolder, packageName.replace( '.', File.separatorChar ) );
+            if ( !packageFolder.isDirectory() )
+            {
+                continue;
+            }
+            File[] sourceFiles = packageFolder.listFiles();
+            if ( sourceFiles == null )
+            {
+                continue;
+            }
+            for ( File sourceFile : sourceFiles )
+            {
+                if ( !sourceFile.isFile() || !sourceFile.getName().endsWith( ".java" )
+                    || "package-info.java".equals( sourceFile.getName() )
+                    || "module-info.java".equals( sourceFile.getName() ) )
+                {
+                    continue;
+                }
+                try
+                {
+                    JavaSource source = parse( new FileReader( sourceFile ), sourceFile.toURI().toURL() ).getSource();
+                    if ( source == null )
+                    {
+                        continue;
+                    }
+                    for ( JavaClass javaClass : source.getClasses() )
+                    {
+                        if ( packageName.equals( javaClass.getPackageName() ) )
+                        {
+                            if ( result == null )
+                            {
+                                result = new DefaultJavaPackage( packageName );
+                                result.setClassLibrary( this );
+                            }
+                            addClass( result, javaClass, registeredClassNames );
+                        }
+                    }
+                }
+                catch ( FileNotFoundException e )
+                {
+                    // noop
+                }
+                catch ( MalformedURLException e )
+                {
+                    // noop
+                }
+            }
+        }
+        return result;
+    }
+
+    private void addClass( DefaultJavaPackage javaPackage, JavaClass javaClass, Set<String> registeredClassNames )
+    {
+        if ( registeredClassNames.add( javaClass.getFullyQualifiedName() ) )
+        {
+            javaPackage.addClass( javaClass );
+        }
+        for ( JavaClass nestedClass : javaClass.getNestedClasses() )
+        {
+            addClass( javaPackage, nestedClass, registeredClassNames );
+        }
     }
 
     @Override

@@ -78,13 +78,15 @@ public class DefaultJavaPackage extends AbstractBaseJavaEntity implements JavaPa
 
     /** {@inheritDoc} */
 	public Collection<JavaClass> getClasses() {
-	    //avoid infinitive  recursion
-	    if (this == classLibrary.getJavaPackage( name )) {
+	    if (classLibrary == null) {
 	        return classes;
 	    }
-	    else {
-	        return classLibrary.getJavaPackage( name ).getClasses();
+	    JavaPackage packageFromClassLibrary = classLibrary.getJavaPackage( name );
+	    //avoid infinitive recursion
+	    if (this == packageFromClassLibrary || packageFromClassLibrary == null) {
+	        return classes;
 	    }
+	    return packageFromClassLibrary.getClasses();
 	}
 	
     /** {@inheritDoc} */
